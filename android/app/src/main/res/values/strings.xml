@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Trade Doctor</string>
+    <string name="title_activity_main">Trade Doctor</string>
+    <string name="package_name">com.trademind.app</string>
+    <string name="custom_url_scheme">com.trademind.app</string>
+</resources>

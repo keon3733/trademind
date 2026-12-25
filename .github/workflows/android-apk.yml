@@ -1,0 +1,55 @@
+# Builds an installable Android APK (debug build) in GitHub's cloud — no Android Studio needed.
+# How to run it: GitHub repo → Actions tab → "Build Android APK" → Run workflow. Download the APK from the run's "Artifacts".
+name: Build Android APK
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [trade-doctor]
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build the web app
+        run: npm run build
+        env:
+          # Public values, safe to ship inside an app (row-level security protects the data).
+          # NEVER put the Supabase service_role key anywhere in this project.
+          VITE_SUPABASE_URL: https://yiruntdyxwgjeywmjerq.supabase.co
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpcnVudGR5eHdnamV5d21qZXJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNDM3NzYsImV4cCI6MjEwNzcxOTc3Nn0.4zAb5yJoMIEnt_7V6Z62Hq546Mu2Z3Xtb3xw48Mj2lo
+
+      - name: Copy the web app into the Android project
+        run: npx cap sync android
+
+      - name: Build the debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Name the APK "Trade Doctor"
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "Trade-Doctor.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Trade-Doctor-apk
+          path: Trade-Doctor.apk
+          if-no-files-found: error

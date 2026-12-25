@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='light'] {
+  --bg: 250 248 244;
+  --surface: 255 255 255;
+  --surface2: 244 241 250;
+  --line: 228 224 236;
+  --fg: 24 22 34;
+  --muted: 105 100 122;
+  --brand: 108 76 241;
+  --gain: 16 150 90;
+  --loss: 210 52 72;
+  --warn: 196 120 10;
+}
+[data-theme='dark'] {
+  --bg: 12 12 18;
+  --surface: 20 20 30;
+  --surface2: 28 28 42;
+  --line: 44 44 64;
+  --fg: 240 238 250;
+  --muted: 150 148 172;
+  --brand: 139 112 255;
+  --gain: 52 211 153;
+  --loss: 251 113 133;
+  --warn: 251 191 36;
+}
+
+body {
+  @apply bg-bg text-fg font-sans antialiased;
+}
+
+@layer components {
+  .card { @apply rounded-xl border border-line bg-surface p-5; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-brand text-white hover:opacity-90; }
+  .btn-ghost { @apply btn border border-line bg-surface hover:bg-surface2; }
+  .btn-danger { @apply btn border border-loss text-loss hover:bg-loss/10; }
+  .input { @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:outline focus:outline-2 focus:outline-brand; }
+  .label { @apply mb-1 block text-xs font-medium text-muted; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fade 0.25s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
