@@ -8,6 +8,9 @@ on:
     branches: [trade-doctor]
     tags: ['v*']
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -54,3 +57,12 @@ jobs:
           name: Trade-Doctor-apk
           path: Trade-Doctor.apk
           if-no-files-found: error
+
+      - name: Publish the APK as a GitHub release (easy download from your phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="trade-doctor-build-${{ github.run_number }}"
+          gh release create "$TAG" Trade-Doctor.apk --target "${{ github.sha }}" \
+            --title "Trade Doctor APK (build ${{ github.run_number }})" \
+            --notes "Debug APK. On Android: download Trade-Doctor.apk, tap it, allow installs from this source, install."
