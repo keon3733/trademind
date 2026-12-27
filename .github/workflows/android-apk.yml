@@ -41,6 +41,7 @@ jobs:
           # NEVER put the Supabase service_role key anywhere in this project.
           VITE_SUPABASE_URL: https://yiruntdyxwgjeywmjerq.supabase.co
           VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpcnVudGR5eHdnamV5d21qZXJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNDM3NzYsImV4cCI6MjEwNzcxOTc3Nn0.4zAb5yJoMIEnt_7V6Z62Hq546Mu2Z3Xtb3xw48Mj2lo
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
 
       - name: Copy the web app into the Android project
         run: npx cap sync android

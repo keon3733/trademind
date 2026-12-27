@@ -8,9 +8,12 @@ interface AuthCtx {
   mode: 'supabase' | 'local';
   userId: string | null;
   email: string | null;
-  signIn(email: string, password: string): Promise<string | null>;
-  signUp(email: string, password: string, acceptedTerms: boolean): Promise<{ error?: string; needsConfirmation?: boolean }>;
-  resetPassword(email: string): Promise<string | null>;
+  signIn(email: string, password: string, captchaToken?: string | null): Promise<string | null>;
+  signUp(email: string, password: string, acceptedTerms: boolean, captchaToken?: string | null): Promise<{ error?: string; needsConfirmation?: boolean }>;
+  /** Confirms a new account with the code from the email. Signs the user in on success. */
+  verifyCode(email: string, code: string): Promise<string | null>;
+  resendCode(email: string, captchaToken?: string | null): Promise<string | null>;
+  resetPassword(email: string, captchaToken?: string | null): Promise<string | null>;
   signOut(): Promise<void>;
   enterDemo(): void;
 }
@@ -44,24 +47,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { live = false; sub.subscription.unsubscribe(); };
   }, []);
 
-  const signIn = useCallback(async (e: string, p: string) => {
+  const signIn = useCallback(async (e: string, p: string, captchaToken?: string | null) => {
     if (!supabase) return 'Accounts are not configured.';
-    const { error } = await supabase.auth.signInWithPassword({ email: e.trim(), password: p });
+    const { error } = await supabase.auth.signInWithPassword({ email: e.trim(), password: p, options: { captchaToken: captchaToken ?? undefined } });
     return error ? 'Email or password is incorrect.' : null; // deliberately generic
   }, []);
 
-  const signUp = useCallback(async (e: string, p: string, acceptedTerms: boolean) => {
+  const signUp = useCallback(async (e: string, p: string, acceptedTerms: boolean, captchaToken?: string | null) => {
     if (!supabase) return { error: 'Accounts are not configured.' };
     if (!acceptedTerms) return { error: 'Please accept the Terms of Use and Privacy Policy to create an account.' };
     if (p.length < MIN_PASSWORD) return { error: `Use at least ${MIN_PASSWORD} characters.` };
-    const { data, error } = await supabase.auth.signUp({ email: e.trim(), password: p, options: { data: { terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() } } });
+    const { data, error } = await supabase.auth.signUp({ email: e.trim(), password: p, options: { captchaToken: captchaToken ?? undefined, data: { terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() } } });
     if (error) return { error: error.message };
     return { needsConfirmation: !data.session };
   }, []);
 
-  const resetPassword = useCallback(async (e: string) => {
+  const verifyCode = useCallback(async (e: string, code: string) => {
     if (!supabase) return 'Accounts are not configured.';
-    const { error } = await supabase.auth.resetPasswordForEmail(e.trim(), { redirectTo: window.location.origin });
+    const token = code.replace(/\s+/g, '');
+    if (!/^\d{6,10}$/.test(token)) return 'Enter the code from your email (digits only).';
+    const { error } = await supabase.auth.verifyOtp({ email: e.trim(), token, type: 'signup' });
+    return error ? 'That code is wrong or has expired. Check the latest email, or ask for a new code.' : null;
+  }, []);
+
+  const resendCode = useCallback(async (e: string, captchaToken?: string | null) => {
+    if (!supabase) return 'Accounts are not configured.';
+    const { error } = await supabase.auth.resend({ type: 'signup', email: e.trim(), options: { captchaToken: captchaToken ?? undefined } });
+    return error ? error.message : null;
+  }, []);
+
+  const resetPassword = useCallback(async (e: string, captchaToken?: string | null) => {
+    if (!supabase) return 'Accounts are not configured.';
+    const { error } = await supabase.auth.resetPasswordForEmail(e.trim(), { redirectTo: window.location.origin, captchaToken: captchaToken ?? undefined });
     return error ? error.message : null;
   }, []);
 
@@ -72,8 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const enterDemo = useCallback(() => { safeStorage.set(DEMO, '1'); setStatus('signedIn'); }, []);
 
-  const value = useMemo(() => ({ status, mode, userId, email, signIn, signUp, resetPassword, signOut, enterDemo }),
-    [status, mode, userId, email, signIn, signUp, resetPassword, signOut, enterDemo]);
+  const value = useMemo(() => ({ status, mode, userId, email, signIn, signUp, verifyCode, resendCode, resetPassword, signOut, enterDemo }),
+    [status, mode, userId, email, signIn, signUp, verifyCode, resendCode, resetPassword, signOut, enterDemo]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
