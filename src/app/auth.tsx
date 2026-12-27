@@ -59,6 +59,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (p.length < MIN_PASSWORD) return { error: `Use at least ${MIN_PASSWORD} characters.` };
     const { data, error } = await supabase.auth.signUp({ email: e.trim(), password: p, options: { captchaToken: captchaToken ?? undefined, data: { terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() } } });
     if (error) return { error: error.message };
+    // Supabase hides whether an address is taken: a repeat sign-up returns a user with no identities and sends NO email.
+    // For an account that was never confirmed, send the code again so the person is not left waiting.
+    if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      const { error: rErr } = await supabase.auth.resend({ type: 'signup', email: e.trim(), options: { captchaToken: captchaToken ?? undefined } });
+      if (rErr) return { error: 'This email may already have an account. Try signing in, or use "Forgot password?".' };
+      return { needsConfirmation: true };
+    }
     return { needsConfirmation: !data.session };
   }, []);
 
